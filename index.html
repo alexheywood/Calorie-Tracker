@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>FuelTrack</title>
+    
+    <!-- App Icon (Orange Flame) -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIwIiBmaWxsPSIjZjk3MzE2Ii8+PHBhdGggZD0iTTUwIDI1QzM1IDI1IDI1IDM1IDI1IDUwUzM1IDc1IDUwIDc1IDc1IDY1IDc1IDUwIDY1IDI1IDUwIDI1Wk00MCA1MEw1MCA0MEw2MCA1MEw1MCA2MEw0MCA1MFoiIGZpbGw9IndoaXRlIi8+PC9zdmc+">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .modal-active { overflow: hidden; }
+        .tab-transition { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 pb-32">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 p-4">
+        <div class="max-w-2xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="bg-orange-500 p-2 rounded-lg">
+                    <i data-lucide="flame" class="text-white w-5 h-5"></i>
+                </div>
+                <h1 class="text-xl font-black tracking-tight">FuelTrack</h1>
+            </div>
+            <div class="flex items-center gap-3 bg-slate-100 rounded-full px-3 py-1">
+                <button onclick="changeDate(-1)" class="p-1 hover:bg-white rounded-full"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                <span id="displayDate" class="text-[10px] font-black uppercase tracking-widest">Today</span>
+                <button onclick="changeDate(1)" class="p-1 hover:bg-white rounded-full"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <main id="mainContent" class="max-w-2xl mx-auto p-4 space-y-6">
+        <!-- Dashboard View (Default) -->
+        <div id="view-dashboard" class="space-y-6">
+            <section class="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest">Remaining</p>
+                        <h2 class="text-4xl font-black text-slate-800" id="caloriesLeft">2000</h2>
+                        <span class="text-sm font-bold text-slate-300">kcal to goal</span>
+                    </div>
+                    <div class="flex gap-1 bg-slate-100 p-1 rounded-2xl">
+                        <button onclick="switchTab('calories')" id="tab-btn-calories" class="px-4 py-2 rounded-xl text-xs font-bold bg-white shadow-sm text-orange-600 tab-transition">Food</button>
+                        <button onclick="switchTab('workouts')" id="tab-btn-workouts" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 tab-transition">Lifts</button>
+                    </div>
+                </div>
+                
+                <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden mb-6">
+                    <div id="progressBar" class="h-full bg-orange-500 transition-all duration-700" style="width: 0%"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-orange-50/50 p-3 rounded-2xl border border-orange-100 text-center">
+                        <p class="text-[10px] font-black text-orange-600 uppercase">Intake</p>
+                        <p class="text-lg font-black" id="totalIntake">0 kcal</p>
+                    </div>
+                    <div class="bg-blue-50/50 p-3 rounded-2xl border border-blue-100 text-center">
+                        <p class="text-[10px] font-black text-blue-600 uppercase">Volume</p>
+                        <p class="text-lg font-black" id="totalVolume">0 kg</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Food Section -->
+            <div id="section-calories" class="space-y-3">
+                <div class="flex justify-between items-center px-1">
+                    <h3 class="font-black text-lg">Daily Meals</h3>
+                    <button onclick="openModal('mealModal')" class="bg-orange-500 text-white p-2.5 rounded-2xl shadow-lg shadow-orange-100 active:scale-90 transition-transform">
+                        <i data-lucide="plus"></i>
+                    </button>
+                </div>
+                <div id="mealList" class="space-y-3"></div>
+            </div>
+
+            <!-- Workout Section -->
+            <div id="section-workouts" class="hidden space-y-3">
+                <div class="flex justify-between items-center px-1">
+                    <h3 class="font-black text-lg">Lifts</h3>
+                    <button onclick="openModal('workoutModal')" class="bg-blue-600 text-white p-2.5 rounded-2xl shadow-lg shadow-blue-100 active:scale-90 transition-transform">
+                        <i data-lucide="plus"></i>
+                    </button>
+                </div>
+                <div id="workoutList" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- History View -->
+        <div id="view-history" class="hidden space-y-4">
+            <h2 class="text-2xl font-black tracking-tight">History</h2>
+            <div id="historyList" class="space-y-3"></div>
+        </div>
+
+        <!-- Settings View -->
+        <div id="view-settings" class="hidden space-y-6">
+            <div class="bg-white rounded-[2rem] p-6 border border-slate-100 shadow-sm space-y-6">
+                <h2 class="text-xl font-black flex items-center gap-2">
+                    <i data-lucide="settings" class="text-slate-400"></i> Preferences
+                </h2>
+                <div class="space-y-2">
+                    <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Daily Calorie Goal</label>
+                    <input type="number" id="goalInput" onchange="updateGoal(this.value)" class="w-full p-4 bg-slate-50 rounded-2xl border border-slate-100 font-black text-xl outline-none focus:border-orange-500 transition-all">
+                </div>
+            </div>
+
+            <div class="bg-white rounded-[2rem] p-6 border border-slate-100 shadow-sm space-y-4">
+                <h2 class="text-xl font-black flex items-center gap-2">
+                    <i data-lucide="download" class="text-slate-400"></i> Data
+                </h2>
+                <button onclick="exportData()" class="w-full flex items-center justify-center gap-2 bg-slate-50 text-slate-700 py-4 rounded-2xl font-black border border-slate-100">
+                    <i data-lucide="download" class="w-4 h-4"></i> Export Backup (.json)
+                </button>
+                <div class="pt-4 border-t border-slate-50">
+                    <p class="text-[10px] font-black text-rose-600 uppercase tracking-widest mb-3">Danger Zone</p>
+                    <button onclick="clearAllData()" class="w-full flex items-center justify-center gap-2 bg-rose-50 text-rose-600 py-4 rounded-2xl font-black">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Wipe All Logs
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Navigation -->
+    <nav class="fixed bottom-6 left-4 right-4 bg-white/90 backdrop-blur-xl border border-slate-200/50 p-2 flex justify-around max-w-md mx-auto z-40 rounded-3xl shadow-2xl shadow-slate-200">
+        <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-btn active text-orange-600 bg-orange-50/50">
+            <i data-lucide="layout-dashboard"></i><span class="text-[9px] font-black uppercase">Track</span>
+        </button>
+        <button onclick="switchView('history')" id="nav-history" class="nav-btn text-slate-400">
+            <i data-lucide="history"></i><span class="text-[9px] font-black uppercase">History</span>
+        </button>
+        <button onclick="switchView('settings')" id="nav-settings" class="nav-btn text-slate-400">
+            <i data-lucide="settings"></i><span class="text-[9px] font-black uppercase">Settings</span>
+        </button>
+    </nav>
+
+    <!-- Modals -->
+    <div id="mealModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-black">Add Meal</h3>
+                <button onclick="closeModal('mealModal')" class="p-2"><i data-lucide="x" class="text-slate-400"></i></button>
+            </div>
+            <div class="space-y-4">
+                <input type="text" id="meal-name" placeholder="Meal Name" class="modal-input">
+                <input type="number" id="meal-calories" placeholder="Calories" class="modal-input">
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="number" id="meal-p" placeholder="Prot" class="modal-input-sm">
+                    <input type="number" id="meal-c" placeholder="Carb" class="modal-input-sm">
+                    <input type="number" id="meal-f" placeholder="Fat" class="modal-input-sm">
+                </div>
+                <button onclick="saveMeal()" class="w-full bg-orange-500 text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-orange-100 mt-2">Log Food</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="workoutModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-black">Log Lifts</h3>
+                <button onclick="closeModal('workoutModal')" class="p-2"><i data-lucide="x" class="text-slate-400"></i></button>
+            </div>
+            <div class="space-y-4">
+                <input type="text" id="work-name" placeholder="Exercise Name" class="modal-input">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="number" id="work-sets" placeholder="Sets" class="modal-input">
+                    <input type="number" id="work-weight" placeholder="Weight (kg)" class="modal-input">
+                </div>
+                <button onclick="saveWorkout()" class="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-blue-100 mt-2">Log Sets</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let meals = JSON.parse(localStorage.getItem('ft_meals')) || [];
+        let workouts = JSON.parse(localStorage.getItem('ft_workouts')) || [];
+        let dailyGoal = localStorage.getItem('ft_goal') || 2000;
+        let selectedDate = new Date().toISOString().split('T')[0];
+        let currentTab = 'calories';
+
+        // Init
+        window.onload = () => {
+            lucide.createIcons();
+            document.getElementById('goalInput').value = dailyGoal;
+            renderAll();
+        };
+
+        function renderAll() {
+            renderDashboard();
+            renderHistory();
+            updateDateDisplay();
+        }
+
+        function updateDateDisplay() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('displayDate').innerText = selectedDate === today ? 'Today' : selectedDate;
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('section-calories').classList.toggle('hidden', tab !== 'calories');
+            document.getElementById('section-workouts').classList.toggle('hidden', tab !== 'workouts');
+            
+            const cBtn = document.getElementById('tab-btn-calories');
+            const wBtn = document.getElementById('tab-btn-workouts');
+            
+            if(tab === 'calories') {
+                cBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-white shadow-sm text-orange-600 tab-transition";
+                wBtn.className = "px-4 py-2 rounded-xl text-xs font-bold text-slate-500 tab-transition";
+            } else {
+                wBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-white shadow-sm text-blue-600 tab-transition";
+                cBtn.className = "px-4 py-2 rounded-xl text-xs font-bold text-slate-500 tab-transition";
+            }
+            renderDashboard();
+        }
+
+        function switchView(view) {
+            ['dashboard', 'history', 'settings'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+                const btn = document.getElementById(`nav-${v}`);
+                if(v === view) {
+                    btn.className = "nav-btn active text-orange-600 bg-orange-50/50";
+                } else {
+                    btn.className = "nav-btn text-slate-400";
+                }
+            });
+            if(view === 'history') renderHistory();
+        }
+
+        function renderDashboard() {
+            const dayMeals = meals.filter(m => m.date === selectedDate);
+            const dayWorkouts = workouts.filter(w => w.date === selectedDate);
+            
+            const totalCals = dayMeals.reduce((s, m) => s + Number(m.calories), 0);
+            const totalVol = dayWorkouts.reduce((s, w) => s + (Number(w.sets) * Number(w.weight)), 0);
+            
+            document.getElementById('caloriesLeft').innerText = Math.max(dailyGoal - totalCals, 0);
+            document.getElementById('totalIntake').innerText = `${totalCals} kcal`;
+            document.getElementById('totalVolume').innerText = `${totalVol} kg`;
+            
+            const perc = Math.min((totalCals / dailyGoal) * 100, 100);
+            document.getElementById('progressBar').style.width = `${perc}%`;
+            document.getElementById('progressBar').className = totalCals > dailyGoal ? 'h-full bg-rose-500 transition-all duration-700' : 'h-full bg-orange-500 transition-all duration-700';
+
+            // Lists
+            const mList = document.getElementById('mealList');
+            mList.innerHTML = dayMeals.length ? dayMeals.map(m => createRow(m.name, `P:${m.p} C:${m.c} F:${m.f}`, `${m.calories} kcal`, m.id, 'meal')).join('') : emptyState('Fuel up!');
+            
+            const wList = document.getElementById('workoutList');
+            wList.innerHTML = dayWorkouts.length ? dayWorkouts.map(w => createRow(w.name, `${w.sets} Sets • ${w.weight}kg`, `${w.sets * w.weight}kg`, w.id, 'workout', 'text-blue-600')).join('') : emptyState('Time to lift!');
+            
+            lucide.createIcons();
+        }
+
+        function createRow(title, sub, val, id, type, color = 'text-slate-800') {
+            return `
+                <div class="bg-white p-5 rounded-3xl flex justify-between items-center shadow-sm border border-slate-50 group transition-all active:scale-[0.98]">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-slate-50 p-3.5 rounded-2xl"><i data-lucide="target" class="w-4 h-4 text-slate-300"></i></div>
+                        <div>
+                            <h4 class="font-black text-slate-800 text-sm">${title}</h4>
+                            <p class="text-[10px] text-slate-400 font-black uppercase tracking-widest">${sub}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="font-black text-sm ${color}">${val}</span>
+                        <button onclick="deleteItem('${id}', '${type}')" class="text-slate-200 hover:text-rose-500 p-2"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                </div>`;
+        }
+
+        function emptyState(msg) {
+            return `<div class="bg-white rounded-[2rem] p-10 border-2 border-dashed border-slate-100 text-center text-slate-300 text-[10px] font-black uppercase tracking-widest">${msg}</div>`;
+        }
+
+        function renderHistory() {
+            const dates = [...new Set([...meals.map(m => m.date), ...workouts.map(w => w.date)])].sort().reverse();
+            const hList = document.getElementById('historyList');
+            hList.innerHTML = dates.map(date => {
+                const dayMeals = meals.filter(m => m.date === date);
+                const dayWorkouts = workouts.filter(w => w.date === date);
+                const dayCals = dayMeals.reduce((s, m) => s + Number(m.calories), 0);
+                const dayVol = dayWorkouts.reduce((s, w) => s + (Number(w.sets) * Number(w.weight)), 0);
+                return `
+                    <div class="bg-white p-5 rounded-3xl border border-slate-100 flex justify-between items-center shadow-sm">
+                        <div>
+                            <span class="font-black text-slate-800 text-sm tracking-wide">${date}</span>
+                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">${dayMeals.length} meals • ${dayWorkouts.length} lifts</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-black block text-slate-700">${dayCals} kcal</span>
+                            <span class="text-[10px] font-black text-blue-500 uppercase">${dayVol}kg volume</span>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function changeDate(days) {
+            const d = new Date(selectedDate);
+            d.setDate(d.getDate() + days);
+            selectedDate = d.toISOString().split('T')[0];
+            renderAll();
+        }
+
+        function saveMeal() {
+            const name = document.getElementById('meal-name').value;
+            const cals = document.getElementById('meal-calories').value;
+            if(!name || !cals) return;
+            meals.push({
+                id: Date.now().toString(),
+                date: selectedDate,
+                name,
+                calories: cals,
+                p: document.getElementById('meal-p').value || 0,
+                c: document.getElementById('meal-c').value || 0,
+                f: document.getElementById('meal-f').value || 0
+            });
+            localStorage.setItem('ft_meals', JSON.stringify(meals));
+            closeModal('mealModal');
+            renderAll();
+            document.querySelectorAll('#mealModal input').forEach(i => i.value = '');
+        }
+
+        function saveWorkout() {
+            const name = document.getElementById('work-name').value;
+            const sets = document.getElementById('work-sets').value;
+            const weight = document.getElementById('work-weight').value;
+            if(!name || !sets || !weight) return;
+            workouts.push({
+                id: Date.now().toString(),
+                date: selectedDate,
+                name, sets, weight
+            });
+            localStorage.setItem('ft_workouts', JSON.stringify(workouts));
+            closeModal('workoutModal');
+            renderAll();
+            document.querySelectorAll('#workoutModal input').forEach(i => i.value = '');
+        }
+
+        function deleteItem(id, type) {
+            if(type === 'meal') meals = meals.filter(m => m.id !== id);
+            else workouts = workouts.filter(w => w.id !== id);
+            localStorage.setItem(`ft_${type}s`, JSON.stringify(type === 'meal' ? meals : workouts));
+            renderAll();
+        }
+
+        function updateGoal(val) {
+            dailyGoal = val;
+            localStorage.setItem('ft_goal', val);
+            renderDashboard();
+        }
+
+        function clearAllData() {
+            if(confirm('Wipe all logs permanently?')) {
+                localStorage.clear();
+                meals = [];
+                workouts = [];
+                renderAll();
+                switchView('dashboard');
+            }
+        }
+
+        function exportData() {
+            const data = { meals, workouts, dailyGoal };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `fueltrack-backup-${selectedDate}.json`;
+            a.click();
+        }
+
+        function openModal(id) { 
+            document.getElementById(id).classList.remove('hidden');
+            document.body.classList.add('modal-active');
+        }
+        function closeModal(id) { 
+            document.getElementById(id).classList.add('hidden'); 
+            document.body.classList.remove('modal-active');
+        }
+    </script>
+
+    <style>
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.75rem 2rem;
+            border-radius: 1.5rem;
+            transition: all 0.2s;
+        }
+        .modal-input {
+            width: 100%;
+            padding: 1.25rem;
+            background-color: #f8fafc;
+            border: 2px solid #f1f5f9;
+            border-radius: 1.25rem;
+            outline: none;
+            font-weight: 700;
+        }
+        .modal-input-sm {
+            width: 100%;
+            padding: 1rem;
+            background-color: #f8fafc;
+            border: 2px solid #f1f5f9;
+            border-radius: 1rem;
+            outline: none;
+            font-size: 0.875rem;
+            font-weight: 700;
+        }
+    </style>
+</body>
+</html>
+
